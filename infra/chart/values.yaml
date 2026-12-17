@@ -1,0 +1,6 @@
+apiImage: suppliersync-api:latest
+workerImage: suppliersync-worker:latest
+workerReplicas: 1
+secret: suppliersync-env
+roles: {api: "", worker: ""}
+rdsCaConfigMap: ""

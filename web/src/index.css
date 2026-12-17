@@ -1,0 +1,321 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/inter";
+@import "@fontsource/ibm-plex-mono/400.css";
+
+/* Design tokens from the Column spec. SuisseIntl is not available, so Inter and IBM Plex Mono
+   stand in through the font stacks the spec names. */
+@theme {
+  --font-sans: "SuisseIntl", "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "SuisseIntlMono", "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --color-navy: #111a4a;
+  --color-deep-teal: #011821;
+  --color-banner-start: #3e5199;
+  --color-banner-end: #5568ad;
+  --color-ice: #c1e8ef;
+  --color-proof-green: #167e6c;
+  --color-dot-blue: #4575cd;
+  --color-focus-blue: #a2c1ed;
+  --color-canvas: #f6f6f8;
+  --color-panel: #eeeff2;
+  --color-edge: #e3e4e8;
+  --color-muted-ink: #7c7f88;
+  --color-secondary-ink: #575a64;
+  --color-body-ink: #3b3e47;
+  --color-control-ink: #232730;
+  --color-heading-ink: #12161e;
+  --color-warn: #a4561a;
+
+  /* Names the Skiper tooltip expects. */
+  --color-background: #ffffff;
+  --color-foreground: #12161e;
+  --color-border: #e3e4e8;
+
+  --shadow-catalog-edge: 0px 0px 0px 1px rgba(0, 0, 0, 0.05), 0px 1px 3px 0px rgba(0, 0, 0, 0.05);
+  --shadow-floating-glass: 24px 48px 64px 0px rgba(30, 30, 44, 0.15), 0px 0px 0px 1px #ffffff inset;
+  --shadow-closing-card: 0px 1px 2px 0px rgba(0, 0, 0, 0.1);
+
+  --breakpoint-xs: 480px;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scrollbar-color: rgba(17, 26, 74, 0.28) transparent;
+    accent-color: var(--color-navy);
+    caret-color: var(--color-dot-blue);
+  }
+  body {
+    margin: 0;
+    background: var(--color-canvas);
+    color: var(--color-navy);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 22px;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Keyboard focus: a 2px focus-blue ring on every interactive element. */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-focus-blue);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+  ::selection {
+    background: rgba(69, 117, 205, 0.25);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+}
+
+@layer components {
+  .shell {
+    width: 100%;
+    max-width: 1112px;
+    margin: 0 auto;
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  /* Type recipes. */
+  .t-display { font-weight: 600; font-size: clamp(36px, 6vw, 52px); line-height: 1.1; letter-spacing: -0.03em; }
+  .t-heading-lg { font-weight: 600; font-size: clamp(32px, 5vw, 48px); line-height: 1.1; letter-spacing: -0.03em; }
+  .t-dark-heading { font-weight: 500; font-size: clamp(32px, 5vw, 48px); line-height: 1.1; letter-spacing: -0.02em; }
+  .t-heading { font-weight: 500; font-size: 28px; line-height: 1.1; letter-spacing: -0.01em; }
+  .t-stat { font-weight: 500; font-size: 24px; line-height: 1.1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .t-hero-support { font-weight: 300; font-size: 20px; line-height: 1.4; }
+  .t-body { font-weight: 400; font-size: 16px; line-height: 22px; }
+  .t-small { font-weight: 400; font-size: 14px; line-height: 20px; }
+  .t-caption { font-weight: 400; font-size: 12px; line-height: 1.2; }
+  .t-code { font-family: var(--font-mono); font-size: 12px; line-height: 18px; }
+  .t-eyebrow { font-family: var(--font-mono); font-size: 12px; line-height: 1.5; text-transform: uppercase; letter-spacing: 0.02em; }
+
+  /* Eyebrow with the terminal-like trailing cursor. */
+  .eyebrow-cursor::after {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 12px;
+    margin-left: 4px;
+    vertical-align: -2px;
+    background: currentColor;
+    opacity: 0.6;
+    animation: blink 1.1s steps(2, start) infinite;
+  }
+  @keyframes blink {
+    to { visibility: hidden; }
+  }
+
+  /* Small physical keys: 36px high, 8px corners, never pills. */
+  .btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: box-shadow 0.2s, background-color 0.2s, border-color 0.2s, opacity 0.2s;
+  }
+  .btn:disabled { cursor: not-allowed; opacity: 0.5; }
+  .btn-primary {
+    background: var(--color-navy);
+    color: #fff;
+    box-shadow: 0 0 0 1px var(--color-navy), 0 2px 4px rgba(0, 0, 0, 0.25), 0 1px 2px rgba(0, 0, 0, 0.25);
+  }
+  .btn-primary::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 8px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0));
+    pointer-events: none;
+  }
+  .btn-primary:active:not(:disabled) { box-shadow: 0 0 0 1px var(--color-navy), 0 1px 3px rgba(0, 0, 0, 0.15); }
+  .btn-secondary {
+    background: rgba(255, 255, 255, 0.5);
+    color: var(--color-control-ink);
+    backdrop-filter: blur(2px);
+    box-shadow: 0 0 0 1px rgba(87, 90, 100, 0.12);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: #fff;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(87, 90, 100, 0.2);
+  }
+  .btn-secondary:active:not(:disabled) { box-shadow: 0 0 0 1px rgba(87, 90, 100, 0.2); }
+  .btn-glass {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--color-ice);
+    box-shadow: 0 0 0 1px rgba(193, 232, 239, 0.18);
+  }
+  .btn-glass:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+  .btn-glass[aria-pressed="true"],
+  .btn-glass[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--color-ice);
+    color: var(--color-deep-teal);
+    box-shadow: 0 0 0 1px var(--color-ice);
+  }
+
+  .glass-card {
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 8px;
+    backdrop-filter: blur(8px);
+    box-shadow: var(--shadow-floating-glass);
+  }
+  .catalog-card {
+    background: rgba(255, 255, 255, 0.5);
+    border-radius: 8px;
+    backdrop-filter: blur(2px);
+    box-shadow: var(--shadow-catalog-edge);
+    transition: box-shadow 0.75s, background-color 0.4s;
+  }
+  .deep-chapter {
+    background-color: var(--color-deep-teal);
+    background-image: radial-gradient(circle, rgba(255, 255, 255, 0.075) 0px, rgba(255, 255, 255, 0.075) 1px, rgba(0, 0, 0, 0) 1px);
+    background-size: 16px 16px;
+    border-radius: 12px;
+    margin: 0 12px;
+  }
+  .closing-panel {
+    background: var(--color-panel);
+    border: 1px solid var(--color-edge);
+    border-radius: 12px;
+    margin: 0 12px;
+    overflow: hidden;
+  }
+  .route-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 48px;
+    padding: 24px 32px 32px;
+    min-height: 209px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.25);
+    border: 1px solid #fff;
+    box-shadow: var(--shadow-closing-card);
+    backdrop-filter: blur(12px);
+    transition: background-color 0.2s;
+    text-align: left;
+    cursor: pointer;
+  }
+  .route-card:hover { background: rgba(255, 255, 255, 0.5); }
+
+  /* Liquid glass, for objects that float above the page only: navigation, the live import card,
+     status pills, the drop zone and the validator panel. Never behind tables or running text.
+     The frosted recipe works everywhere backdrop-filter does; Chromium additionally bends the
+     backdrop through an SVG displacement filter (see GlassDefs), switched on by a feature flag. */
+  .liquid {
+    position: relative;
+    isolation: isolate;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.5) 100%);
+    -webkit-backdrop-filter: blur(16px) saturate(170%);
+    backdrop-filter: blur(16px) saturate(170%);
+    border-radius: 12px;
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.45),
+      inset 0 -1px 0 0 rgba(17, 26, 74, 0.06),
+      0 1px 2px 0 rgba(30, 30, 44, 0.06),
+      0 16px 40px -12px rgba(30, 30, 44, 0.22);
+  }
+  /* Specular sweep: light catching the upper edge of the glass. */
+  .liquid::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background:
+      radial-gradient(120% 60% at 18% 0%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 55%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 30%);
+    pointer-events: none;
+  }
+  :root[data-refraction="on"] .liquid-refract {
+    -webkit-backdrop-filter: url(#liquid-lens) blur(10px) saturate(170%);
+    backdrop-filter: url(#liquid-lens) blur(10px) saturate(170%);
+  }
+  .liquid-pill {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    min-height: 32px;
+    max-width: 100%;
+    padding: 6px 14px;
+    border-radius: 18px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-heading-ink);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .liquid,
+    :root[data-refraction="on"] .liquid-refract {
+      background: #ffffff;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .liquid::before { display: none; }
+  }
+
+  /* Validator scene: base styles are the composed still frame. Motion is opted into below. */
+  .vx-particle { opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .vx-particle {
+      animation: vx-fall 7s cubic-bezier(0.32, 0, 0.67, 0) var(--d, 0s) infinite both;
+    }
+    .vx-out {
+      animation: vx-emerge 7s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) infinite both;
+    }
+    .vx-divert {
+      animation: vx-divert 7s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) infinite both;
+    }
+    .vx-lane-glow {
+      animation: vx-lane 7s ease-out var(--d, 0s) infinite both;
+    }
+  }
+  /* One 7s loop: a record falls through the glass in the first third, its row then stays on
+     screen for most of the loop, so any frame a visitor lands on reads as a working pipeline. */
+  @keyframes vx-fall {
+    0% { opacity: 0; transform: translateY(0); }
+    4% { opacity: 1; }
+    26% { opacity: 1; transform: translateY(132px); }
+    32%, 100% { opacity: 0; transform: translateY(150px); }
+  }
+  @keyframes vx-emerge {
+    0%, 26% { opacity: 0; transform: translateY(-14px) scale(0.96); filter: blur(4px); }
+    36% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    94% { opacity: 1; transform: translateY(0); filter: blur(0); }
+    100% { opacity: 0; transform: translateY(0); filter: blur(2px); }
+  }
+  @keyframes vx-divert {
+    0%, 26% { opacity: 0; transform: translateY(-104px) scale(0.96); filter: blur(4px); }
+    36% { opacity: 1; transform: translateY(-90px) scale(1); filter: blur(0); }
+    44% { opacity: 1; transform: translateY(-90px); }
+    56% { opacity: 1; transform: translateY(0); }
+    94% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(0); }
+  }
+  @keyframes vx-lane {
+    0%, 50% { box-shadow: 0 0 0 0 rgba(217, 130, 43, 0); }
+    58% { box-shadow: 0 0 0 4px rgba(217, 130, 43, 0.18); }
+    100% { box-shadow: 0 0 0 0 rgba(217, 130, 43, 0); }
+  }
+}

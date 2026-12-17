@@ -1,0 +1,11 @@
+using SupplierSync;
+var builder = WebApplication.CreateBuilder(args);
+Platform.Configure(builder, "catalog");
+builder.Services.AddSingleton<Events>();
+if (Environment.GetEnvironmentVariable("TRANSPORT") == "rabbitmq") builder.Services.AddSingleton<IWorkQueue, RabbitQueue>();
+else builder.Services.AddSingleton<IWorkQueue, SqsQueue>();
+builder.Services.AddHostedService<Catalog>();
+var app = builder.Build();
+app.MapGet("/health/live", () => Results.Ok());
+app.MapGet("/health/ready", async (Db db) => await db.Database.CanConnectAsync() ? Results.Ok() : Results.StatusCode(503));
+await app.RunAsync();

@@ -1,0 +1,54 @@
+{{- range $name := list "api" "worker" }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: suppliersync-{{ $name }}
+  {{- with index $.Values.roles $name }}
+  annotations:
+    eks.amazonaws.com/role-arn: {{ . | quote }}
+  {{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: suppliersync-{{ $name }}
+spec:
+  replicas: {{ if eq $name "worker" }}{{ $.Values.workerReplicas }}{{ else }}1{{ end }}
+  strategy: {type: RollingUpdate, rollingUpdate: {maxUnavailable: 0, maxSurge: 1}}
+  selector: {matchLabels: {app: suppliersync-{{ $name }}}}
+  template:
+    metadata:
+      labels: {app: suppliersync-{{ $name }}}
+    spec:
+      serviceAccountName: suppliersync-{{ $name }}
+      terminationGracePeriodSeconds: 60
+      {{- with $.Values.rdsCaConfigMap }}
+      volumes:
+        - name: rds-ca
+          configMap: {name: {{ . | quote }}}
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: {{ index $.Values (printf "%sImage" $name) | quote }}
+          imagePullPolicy: IfNotPresent
+          command: [dotnet, {{ if eq $name "api" }}Api.dll{{ else }}Worker.dll{{ end }}]
+          envFrom: [{secretRef: {name: {{ $.Values.secret }}}}]
+          {{- with $.Values.rdsCaConfigMap }}
+          volumeMounts:
+            - {name: rds-ca, mountPath: /etc/suppliersync/ca, readOnly: true}
+          {{- end }}
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /health/ready, port: http}, periodSeconds: 5}
+          livenessProbe: {httpGet: {path: /health/live, port: http}, initialDelaySeconds: 15}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "1", memory: 512Mi}
+{{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: suppliersync-api}
+spec:
+  selector: {app: suppliersync-api}
+  ports: [{name: http, port: 8080, targetPort: http}]

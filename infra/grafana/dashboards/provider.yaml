@@ -1,0 +1,5 @@
+apiVersion: 1
+providers:
+  - name: SupplierSync
+    type: file
+    options: {path: /etc/grafana/provisioning/dashboards}

@@ -1,0 +1,15 @@
+bin/
+obj/
+.terraform/
+*.tfstate*
+*.tfvars
+.env
+infra/.kind-kubeconfig
+__pycache__/
+infra/aws/.floci/
+.serena/
+.tokensave/
+graphify-out/
+web/.impeccable/
+.DS_Store
+.env.*

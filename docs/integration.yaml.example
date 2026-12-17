@@ -1,0 +1,18 @@
+name: Local integration
+on: [push, pull_request]
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build
+      - run: curl --retry 30 --retry-all-errors --retry-delay 2 -fsS http://localhost:15080/health/ready
+      - run: python3 tests/demo.py 2000
+      - run: python3 tests/upload.py
+      - run: python3 tests/recovery.py
+      - run: python3 tests/crash.py
+      - run: docker compose logs --tail 60 api worker init
+        if: failure()
+      - run: docker compose down -v
+        if: always()

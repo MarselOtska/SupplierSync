@@ -1,0 +1,10 @@
+# Opt-in: lets Floci start real containers for EKS (k3s), RDS and the ECR
+# registry during the AWS rehearsal (infra/floci-aws.sh). Mounting the Docker
+# socket gives Floci control of the host Docker daemon, so it is not part of
+# the default stack.
+services:
+  floci:
+    environment:
+      DOCKER_HOST: unix:///var/run/docker.sock
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
