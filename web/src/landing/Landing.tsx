@@ -140,6 +140,12 @@ export default function Landing() {
         </a>
       </section>
     </main>
-    <footer className="wrap"><Brand /><a href="#how">How it works</a><a href="#proof">Recovery demo</a><a href="/console">Console ↗</a></footer>
+    <footer className="wrap">
+      <Brand />
+      <a href="#how">How it works</a>
+      <a href="#proof">Recovery demo</a>
+      <a href="/console">Console ↗</a>
+      <a href="https://github.com/MarselOtska">© 2026 Marsel Otska</a>
+    </footer>
   </div>;
 }

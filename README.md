@@ -1,14 +1,20 @@
 # SupplierSync
 
+Created by **[Marsel Otska](https://github.com/MarselOtska)** · [Copyright and permissions](LICENSE) · [Dependencies and credits](DEPENDENCIES.md)
+
 SupplierSync turns **CSV, Excel and JSON supplier feeds** into versioned stock updates. It keeps valid rows moving when a supplier sends bad data and resumes delivery when a storefront comes back online.
 
 ![SupplierSync sales page with the sync engine and measured recovery results](docs/screenshots/landing.png)
 
 [Run locally](#run-locally) · [Watch the three-minute replay](web/public/recovery.mp4) · [Explore the architecture](docs/architecture.md) · [Read the incident runbook](docs/incident.md)
 
+## Ownership and permissions
+
+© 2026 Marsel Otska. All rights reserved for original SupplierSync material. You can inspect the project here and fork it under GitHub’s terms. Please obtain written permission before running, adapting, redistributing or deploying the project unless you already have permission under applicable law or GitHub’s terms. Third-party components retain their own licenses.
+
 ## Run locally
 
-Install Docker with Compose v2. The default stack runs on your machine with PostgreSQL and Floci for S3 and SQS. Docker pulls the images and builds the .NET 10 services and React web app on the first run.
+For authorized local use, install Docker with Compose v2. The default stack runs on your machine with PostgreSQL and Floci for S3 and SQS. Docker pulls the images and builds the .NET 10 services and React web app on the first run.
 
 ```sh
 git clone https://github.com/MarselOtska/SupplierSync.git

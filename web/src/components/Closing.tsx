@@ -96,6 +96,11 @@ export function Closing({ activeId }: { activeId: string | null }) {
               <p className="text-[14px] font-medium leading-[1.1] tracking-[-0.01em] text-heading-ink">Credits</p>
               <ul className="mt-5 grid gap-5">
                 <li>
+                  <a href="https://github.com/MarselOtska" className="text-sm text-heading-ink">
+                    © 2026 Marsel Otska
+                  </a>
+                </li>
+                <li>
                   <a
                     href="https://skiper-ui.com"
                     target="_blank"
