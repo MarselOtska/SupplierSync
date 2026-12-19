@@ -25,7 +25,7 @@ module "vpc" {
 variable "operator_cidr" { type = string }
 module "eks" {
   source                                   = "terraform-aws-modules/eks/aws"
-  version                                  = "20.37.2"
+  version                                  = "21.30.2"
   cluster_name                             = var.name
   cluster_version                          = var.cluster_version
   vpc_id                                   = module.vpc.vpc_id
