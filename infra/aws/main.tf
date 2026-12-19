@@ -12,7 +12,7 @@ data "aws_availability_zones" "available" { state = "available" }
 data "aws_caller_identity" "current" {}
 module "vpc" {
   source               = "terraform-aws-modules/vpc/aws"
-  version              = "5.21.0"
+  version              = "6.9.0"
   name                 = var.name
   cidr                 = "10.86.0.0/16"
   azs                  = slice(data.aws_availability_zones.available.names, 0, 2)
