@@ -143,8 +143,12 @@ public class XlsxReader : IFeedReader
                 if (columns == null)
                 {
                     if (cells.Count == 0) continue;
-                    int Find(string name) => cells.FirstOrDefault(kv => string.Equals(kv.Value?.Trim(), name, StringComparison.OrdinalIgnoreCase), new(-1, null)).Key;
-                    columns = [Find("sku"), Find("quantity"), Find("version")];
+                    int Find(params string[] names)
+                    {
+                        var matches = cells.Where(kv => names.Contains(kv.Value?.Trim(), StringComparer.OrdinalIgnoreCase)).ToArray();
+                        return matches.Length == 1 ? matches[0].Key : -1;
+                    }
+                    columns = [Find("sku","supplier sku","item code","product code"), Find("quantity","available","qty","stock"), Find("version","revision","rev")];
                     if (columns.Contains(-1)) throw new FeedException("invalid_header", fatal: false);
                     continue;
                 }

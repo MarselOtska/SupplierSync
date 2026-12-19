@@ -9,7 +9,7 @@ using SupplierSync;
 
 public class Catalog(IDbContextFactory<Db> factory, IAmazonS3 s3, IWorkQueue queue, Events events, ILogger<Catalog> log) : BackgroundService
 {
-    readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(5) };
+
     protected override Task ExecuteAsync(CancellationToken ct) => Task.WhenAll(
         Loop(Publish, ct), Loop(events.Publish, ct), Loop(ObserveQueues, ct), Loop(t => Consume("import", t), ct), Loop(t => Consume("sync", t), ct));
     static readonly Gauge<long> QueueAge = Platform.Meter.CreateGauge<long>("queue.oldest.observed", "s");
@@ -63,14 +63,10 @@ public class Catalog(IDbContextFactory<Db> factory, IAmazonS3 s3, IWorkQueue que
                 if (!j.Done)
                 {
                     if (kind == "import") await Process(db, i, ct);
-                    else
-                    {
-                        using var req = new HttpRequestMessage(HttpMethod.Put, Platform.Env("STOREFRONT") + "/fake/stock");
-                        req.Headers.Authorization = new("Bearer", Platform.Env("API_TOKEN"));
-                        req.Content = new StringContent(j.Payload, System.Text.Encoding.UTF8, "application/json");
-                        using var response = await http.SendAsync(req, ct); response.EnsureSuccessStatusCode();
-                    }
+                    else await DeliveryServices.Send(i, j, ct);
                     j.Done = true; await db.SaveChangesAsync(ct);
+                    if (kind == "import" && i.Status == "failed")
+                        await DeliveryServices.Notify($"Import {i.Id} failed validation. Review the reject report.", log, ct);
                     log.LogInformation("Committed {kind} job {job_id}", kind, j.Id);
                     if (Environment.GetEnvironmentVariable("CRASH_AFTER_JOB") == kind) Environment.Exit(73);
                 }
@@ -82,6 +78,8 @@ public class Catalog(IDbContextFactory<Db> factory, IAmazonS3 s3, IWorkQueue que
                 if (kind == "sync") Platform.Failures.Add(1);
                 log.LogWarning("Job {job_id} attempt {attempt} failed with {error_type}", m.Body, m.Attempt, e.GetType().Name);
                 await queue.Retry(m, ct);
+                if (m.Attempt == 3 && Guid.TryParse(m.Body, out var jobId))
+                    await DeliveryServices.Notify($"Job {jobId} failed three {kind} attempts. Check delivery and queue health.", log, ct);
             }
         }
     }
@@ -122,6 +120,12 @@ public class Catalog(IDbContextFactory<Db> factory, IAmazonS3 s3, IWorkQueue que
             }
             await report.FlushAsync(ct);
             if (i.Rejects > 0) await s3.PutObjectAsync(new PutObjectRequest { BucketName = bucket, Key = $"{i.Tenant}/{i.Id}/rejects.csv", FilePath = path }, ct);
+            if (status == "processed")
+                await db.Database.ExecuteSqlInterpolatedAsync($"""
+                    INSERT INTO inventory_history(id,tenant,units)
+                    SELECT {i.Id},{i.Tenant},coalesce(sum("Quantity"),0) FROM "Stocks" WHERE "Tenant"={i.Tenant}
+                    ON CONFLICT(id) DO NOTHING
+                    """,ct);
             i.Status = status; Platform.Duration.Record((DateTime.UtcNow - i.Created).TotalSeconds);
         }
         finally { File.Delete(path); File.Delete(feed); }

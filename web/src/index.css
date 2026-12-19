@@ -1,12 +1,12 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "@fontsource-variable/inter";
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource/instrument-serif/latin-400.css";
+@import "@fontsource/instrument-serif/latin-400-italic.css";
 @import "@fontsource/ibm-plex-mono/400.css";
 
-/* Design tokens from the Column spec. SuisseIntl is not available, so Inter and IBM Plex Mono
-   stand in through the font stacks the spec names. */
 @theme {
-  --font-sans: "SuisseIntl", "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "SuisseIntlMono", "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
 
   --color-navy: #111a4a;
@@ -275,47 +275,32 @@
     .liquid::before { display: none; }
   }
 
-  /* Validator scene: base styles are the composed still frame. Motion is opted into below. */
-  .vx-particle { opacity: 0; }
-  @media (prefers-reduced-motion: no-preference) {
-    .vx-particle {
-      animation: vx-fall 7s cubic-bezier(0.32, 0, 0.67, 0) var(--d, 0s) infinite both;
-    }
-    .vx-out {
-      animation: vx-emerge 7s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) infinite both;
-    }
-    .vx-divert {
-      animation: vx-divert 7s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) infinite both;
-    }
-    .vx-lane-glow {
-      animation: vx-lane 7s ease-out var(--d, 0s) infinite both;
-    }
-  }
-  /* One 7s loop: a record falls through the glass in the first third, its row then stays on
-     screen for most of the loop, so any frame a visitor lands on reads as a working pipeline. */
-  @keyframes vx-fall {
-    0% { opacity: 0; transform: translateY(0); }
-    4% { opacity: 1; }
-    26% { opacity: 1; transform: translateY(132px); }
-    32%, 100% { opacity: 0; transform: translateY(150px); }
-  }
-  @keyframes vx-emerge {
-    0%, 26% { opacity: 0; transform: translateY(-14px) scale(0.96); filter: blur(4px); }
-    36% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
-    94% { opacity: 1; transform: translateY(0); filter: blur(0); }
-    100% { opacity: 0; transform: translateY(0); filter: blur(2px); }
-  }
-  @keyframes vx-divert {
-    0%, 26% { opacity: 0; transform: translateY(-104px) scale(0.96); filter: blur(4px); }
-    36% { opacity: 1; transform: translateY(-90px) scale(1); filter: blur(0); }
-    44% { opacity: 1; transform: translateY(-90px); }
-    56% { opacity: 1; transform: translateY(0); }
-    94% { opacity: 1; transform: translateY(0); }
-    100% { opacity: 0; transform: translateY(0); }
-  }
-  @keyframes vx-lane {
-    0%, 50% { box-shadow: 0 0 0 0 rgba(217, 130, 43, 0); }
-    58% { box-shadow: 0 0 0 4px rgba(217, 130, 43, 0.18); }
-    100% { box-shadow: 0 0 0 0 rgba(217, 130, 43, 0); }
-  }
 }
+
+:root {--paper:#fff;--rule:#d8e1ed;--muted:#526481;--accent:#2459df}
+.theme-switch {display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--rule);flex:none}
+.theme-switch:hover {color:var(--accent)}
+.workspace {padding-block:60px 24px}
+.workspace-head,.workspace form,.totals {display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.workspace h2 {font:400 clamp(42px,5vw,72px)/1.1 "Instrument Serif",serif;letter-spacing:-.035em}
+.workspace small,.history caption,.review legend {color:var(--muted);font-size:14px}
+.totals,.history,.review,.workspace form {background:var(--paper);border:1px solid var(--rule);border-radius:18px;margin-block:24px;padding:24px}
+.totals {display:grid;grid-template-columns:repeat(4,1fr)}
+.totals strong {display:block;font-size:clamp(23px,3vw,40px);font-weight:550;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.trend {display:flex;gap:3px;height:54px;align-items:end}
+.trend i {flex:1;background:var(--accent);border-radius:3px;max-width:22px}
+.history,.lines {overflow:auto;max-height:360px}
+.history table,.tour table {width:100%;text-align:left;font-variant-numeric:tabular-nums}
+.history caption {text-align:left;margin-bottom:12px}
+.history :is(td,th) {padding:12px 12px 12px 0;border-top:1px solid var(--rule);white-space:nowrap;font-size:14px}
+.history button {color:var(--accent);text-decoration:underline}
+.workspace form {align-items:end;justify-content:start}
+.workspace :is(input,select),.review :is(input,select) {border:1px solid var(--rule);padding:10px;border-radius:9px;display:block;background:var(--paper);max-width:100%;min-width:0}
+.review label,.review p {display:block;margin-block:12px}
+.review fieldset {display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:6px;min-width:0;margin-block:12px}
+.review legend {overflow-wrap:anywhere}
+html[data-theme=dark] {color-scheme:dark;--paper:#162338;--rule:#324159;--muted:#b3c4dc;--accent:#92bbff;--color-navy:#edf4ff;--color-panel:#17253b;--color-canvas:#0b1525;--color-dot-blue:#92bbff;--color-proof-green:#6be0c6}
+[data-theme=dark] :is(body,.bg-white) {background:#0b1525;color:#edf4ff}
+[data-theme=dark] .btn-primary {background:#325edb;color:white}
+[data-theme=dark] .btn-secondary {background:var(--paper);color:white;border-color:var(--rule)}
+@media(max-width:720px){.totals{grid-template-columns:1fr 1fr}.workspace{padding-top:32px}.history,.review,.totals{padding:14px}.theme-switch{width:32px;height:32px}}

@@ -4,3 +4,10 @@ workerReplicas: 1
 secret: suppliersync-env
 roles: {api: "", worker: ""}
 rdsCaConfigMap: ""
+keda:
+  enabled: false
+  region: ""
+  importQueueUrl: ""
+  syncQueueUrl: ""
+  maxReplicas: 4
+  queueLength: 20

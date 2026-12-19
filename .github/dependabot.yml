@@ -1,0 +1,20 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /web
+    schedule: {interval: weekly}
+    groups:
+      web:
+        patterns: ["*"]
+  - package-ecosystem: nuget
+    directory: /
+    schedule: {interval: weekly}
+    groups:
+      backend:
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directories: ["/", "/web"]
+    schedule: {interval: weekly}
+  - package-ecosystem: terraform
+    directory: /infra/aws
+    schedule: {interval: weekly}

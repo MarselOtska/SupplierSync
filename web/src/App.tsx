@@ -3,7 +3,7 @@ import { Closing } from "@/components/Closing";
 import { GlassDefs } from "@/components/GlassDefs";
 import { FailureChapter } from "@/components/FailureChapter";
 import { Header } from "@/components/Header";
-import { Hero } from "@/components/Hero";
+import { Workspace } from "@/components/Workspace";
 import { StatusSection } from "@/components/StatusSection";
 import { UploadSection } from "@/components/UploadSection";
 import { TooltipProvider } from "@/components/ui/skiper-ui/skiper101";
@@ -12,6 +12,7 @@ import { useImportStatus } from "@/hooks/useImportStatus";
 import { loadRecent, saveRecent, type RecentImport } from "@/lib/recent";
 
 export default function App() {
+  const [supplier, selectSupplier] = useState("General");
   const apiOk = useHealth();
   const [recent, setRecent] = useState<RecentImport[]>(loadRecent);
   const [activeId, setActiveId] = useState<string | null>(() => loadRecent()[0]?.id ?? null);
@@ -32,8 +33,11 @@ export default function App() {
       <GlassDefs />
       <Header apiOk={apiOk} />
       <main>
-        <Hero live={status} />
-        <UploadSection onUploaded={onUploaded} />
+        <Workspace supplier={supplier} select={selectSupplier} onInspect={id=>{
+          setActiveId(id);
+          document.getElementById("status")?.scrollIntoView();
+        }}/>
+        <UploadSection supplier={supplier} onUploaded={onUploaded} />
         <StatusSection live={status} error={error} recent={recent} activeId={activeId} onSelect={setActiveId} />
         <FailureChapter activeId={activeId} live={status} samples={samples} />
         <Closing activeId={activeId} />

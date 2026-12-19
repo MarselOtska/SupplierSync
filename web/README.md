@@ -32,6 +32,9 @@ The test covers desktop and mobile layouts, reduced motion and transparency, con
 
 ## Design and assets
 
-The sales page uses locally bundled Instrument Sans for display type, Manrope for reading and IBM Plex Mono for labels. The console uses Inter and IBM Plex Mono. The sync engine is an original Blender render delivered as WebP. CSS handles its motion and the animated data paths. A pause control and reduced-motion styles keep the graphic usable without movement.
+Instrument Serif sets the display headings, DM Sans handles interface copy and IBM Plex Mono identifies data. Fontsource packages serve all three locally. The Blender hero has a pause control and respects reduced motion. The workflow below it connects each step to a sample inventory table. The theme toggle saves the preference locally.
 
 The console adapts counter, tooltip, text navigation and blur interactions from [Skiper UI](https://skiper-ui.com). The source is in `src/components/ui/skiper-ui`. The console footer credits Skiper UI.
+
+
+Run `node e2e/review.mjs` to check PDF approval, CSV mapping, theme persistence, integration and pricing pages, and the sample recovery flow. The [operator guide](../docs/operations.md) covers workspace access and file limits. The standalone sandbox in `public/sandbox/index.html` runs without the API.

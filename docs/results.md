@@ -54,3 +54,11 @@ PASS truncated json: failed with malformed_json, 0 rows applied, still failed af
 ```
 
 The XLSX timing includes one sync attempt that hit the 5-second storefront timeout and waited for redelivery; the worker log shows `attempt 1 failed with TaskCanceledException`. It is not a parsing cost. These are single runs, not throughput figures.
+
+## 100,000-stock recovery exercise
+
+On 19 December 2026, `python3 tests/demo.py 100000` ran against local Docker Compose, PostgreSQL 17, Floci S3/SQS and the simulated storefront. One catalog worker handled 100,000 distinct SKUs and one malformed row in batches of 250. The outage snapshot showed 2 batches delivered and 398 pending. The queue drained in **12.88 seconds** after restoration. Total elapsed time was **25.84 seconds**. The destination retained version 12 after a late version 11. Import ID was `7c5adad0-5ff1-4158-8ab0-0f4746bffa2a`.
+
+This was one run. Retry timing and the number of invisible messages affect recovery. The public sandbox simulates a halfway outage separately. Neither run measures a live merchant or AWS capacity.
+
+A disposable WordPress site with WooCommerce 11.4.1 dispatched versions 12, 11 and 12 through the companion REST handler. All three returned HTTP 200 and the final stock was 12. The test used an authenticated WordPress user inside WP-CLI. It did not exercise external HTTPS, application-password authentication or a production checkout.

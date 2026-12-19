@@ -38,6 +38,9 @@ Versions come from the project files. License expressions come from the installe
 
 | Package | Version | License |
 | --- | --- | --- |
+| [Microsoft.AspNetCore.OpenApi](https://www.nuget.org/packages/Microsoft.AspNetCore.OpenApi/10.0.2) | 10.0.2 | MIT |
+| [Microsoft.OpenApi](https://www.nuget.org/packages/Microsoft.OpenApi/2.13.1) | 2.13.1 | MIT |
+| [Scalar.AspNetCore](https://www.nuget.org/packages/Scalar.AspNetCore/3.6.0) | 3.6.0 | MIT |
 | [AWSSDK.S3](https://www.nuget.org/packages/AWSSDK.S3/4.1.4.3) | 4.1.4.3 | Apache-2.0 |
 | [AWSSDK.SecurityToken](https://www.nuget.org/packages/AWSSDK.SecurityToken/4.1.3.3) | 4.1.3.3 | Apache-2.0 |
 | [AWSSDK.SQS](https://www.nuget.org/packages/AWSSDK.SQS/4.1.0.6) | 4.1.0.6 | Apache-2.0 |
@@ -53,16 +56,17 @@ Versions come from the project files. License expressions come from the installe
 
 | Package | Locked version | Declared license |
 | --- | --- | --- |
-| [@fontsource-variable/instrument-sans](https://www.npmjs.com/package/@fontsource-variable/instrument-sans) | 5.3.1 | OFL-1.1 |
-| [@fontsource-variable/inter](https://www.npmjs.com/package/@fontsource-variable/inter) | 5.3.2 | OFL-1.1 |
-| [@fontsource-variable/manrope](https://www.npmjs.com/package/@fontsource-variable/manrope) | 5.3.2 | OFL-1.1 |
+| [@fontsource-variable/dm-sans](https://www.npmjs.com/package/@fontsource-variable/dm-sans) | 5.3.1 | OFL-1.1 |
 | [@fontsource/ibm-plex-mono](https://www.npmjs.com/package/@fontsource/ibm-plex-mono) | 5.3.2 | OFL-1.1 |
+| [@fontsource/instrument-serif](https://www.npmjs.com/package/@fontsource/instrument-serif) | 5.3.1 | OFL-1.1 |
 | [@number-flow/react](https://www.npmjs.com/package/@number-flow/react) | 0.6.2 | MIT |
 | [@radix-ui/react-tooltip](https://www.npmjs.com/package/@radix-ui/react-tooltip) | 1.4.4 | MIT |
 | [class-variance-authority](https://www.npmjs.com/package/class-variance-authority) | 0.7.1 | Apache-2.0 |
 | [clsx](https://www.npmjs.com/package/clsx) | 2.1.1 | MIT |
 | [framer-motion](https://www.npmjs.com/package/framer-motion) | 15.0.2 | MIT |
 | [lucide-react](https://www.npmjs.com/package/lucide-react) | 1.91.0 | ISC |
+| [papaparse](https://www.npmjs.com/package/papaparse) | 5.7.2 | MIT |
+| [pdfjs-dist](https://www.npmjs.com/package/pdfjs-dist) | 6.5.438 | Apache-2.0 |
 | [react](https://www.npmjs.com/package/react) | 19.3.1 | MIT |
 | [react-dom](https://www.npmjs.com/package/react-dom) | 19.3.1 | MIT |
 | [tailwind-merge](https://www.npmjs.com/package/tailwind-merge) | 3.7.3 | MIT |
@@ -74,6 +78,7 @@ Versions come from the project files. License expressions come from the installe
 | --- | --- | --- |
 | [@tailwindcss/vite](https://www.npmjs.com/package/@tailwindcss/vite) | 4.3.5 | MIT |
 | [@types/node](https://www.npmjs.com/package/@types/node) | 26.6.12 | MIT |
+| [@types/papaparse](https://www.npmjs.com/package/@types/papaparse) | 5.5.3 | MIT |
 | [@types/react](https://www.npmjs.com/package/@types/react) | 19.3.3 | MIT |
 | [@types/react-dom](https://www.npmjs.com/package/@types/react-dom) | 19.3.0 | MIT |
 | [@vitejs/plugin-react](https://www.npmjs.com/package/@vitejs/plugin-react) | 6.3.1 | MIT |
@@ -89,6 +94,11 @@ The [npm lockfile](web/package-lock.json) records transitive packages and integr
 ## Design attribution
 
 - The console adapts [Skiper UI](https://skiper-ui.com) interactions for counters, tooltips, navigation and blur. The [component sources](web/src/components/ui/skiper-ui) and console footer retain the credit.
-- Instrument Sans, Manrope, IBM Plex Mono and Inter are self-hosted via Fontsource. The font packages include the respective SIL Open Font License texts.
+- Instrument Serif, DM Sans and IBM Plex Mono are self-hosted via Fontsource. The font packages include the respective SIL Open Font License texts.
 - [Lucide](https://lucide.dev/license) supplies interface icons.
 - The [sync engine](web/public/sync-engine.webp) was rendered in Blender for this project. The [recovery video](web/public/recovery.mp4) visualizes a local test trace. See [measurements](docs/results.md) for the conditions.
+
+
+## Optional operations tooling
+
+The companion plugin needs WordPress with application passwords, WooCommerce and a transactional MySQL-compatible database. Local verification used WooCommerce 11.4.1 and MariaDB 11.8.10. Neither is bundled. Queue scaling requires [KEDA](https://keda.sh/) and AWS workload identity. Workspace isolation tests use Bash, curl, OpenSSL and Python 3. Restore tests use PostgreSQL tools inside the Compose database container. See the [operator guide](docs/operations.md).

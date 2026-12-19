@@ -1,16 +1,32 @@
 name: Local integration
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   compose:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - run: dotnet build -p:NuGetAuditMode=all -warnaserror:NU1903,NU1904
+      - run: npm ci && npm audit --audit-level=high && npm run build
+        working-directory: web
       - run: docker compose up -d --build
       - run: curl --retry 30 --retry-all-errors --retry-delay 2 -fsS http://localhost:15080/health/ready
       - run: python3 tests/demo.py 2000
       - run: python3 tests/upload.py
       - run: python3 tests/recovery.py
+      - run: python3 tests/formats.py
+      - run: bash tests/workspaces.sh
+      - run: node web/e2e/review.mjs
+      - run: node web/e2e/e2e.mjs
+      - run: bash tests/restore.sh
       - run: python3 tests/crash.py
       - run: docker compose logs --tail 60 api worker init
         if: failure()

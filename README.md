@@ -6,7 +6,7 @@ SupplierSync turns **CSV, Excel and JSON supplier feeds** into versioned stock u
 
 ![SupplierSync sales page with the sync engine and measured recovery results](docs/screenshots/landing.png)
 
-[Run locally](#run-locally) · [Watch the three-minute replay](web/public/recovery.mp4) · [Explore the architecture](docs/architecture.md) · [Read the incident runbook](docs/incident.md)
+[Try the public sandbox](https://marselotska.github.io/SupplierSync/) · [Operator guide](docs/operations.md) · [Run locally](#run-locally) · [Watch the three-minute replay](web/public/recovery.mp4) · [Explore the architecture](docs/architecture.md) · [Read the incident runbook](docs/incident.md)
 
 ## Ownership and permissions
 
@@ -95,6 +95,14 @@ The crash test waits for SQS visibility to expire. Allow several minutes. Use `d
 
 The [integration workflow](docs/integration.yaml.example) is included as an inactive example. To enable it with a GitHub credential authorized to manage workflows, copy it to `.github/workflows/integration.yaml` and commit the file. It starts Compose on an Ubuntu runner, waits for API readiness and exercises uploads, outages, retries and crash recovery.
 
+Weekly dependency checks are configured in [Dependabot](.github/dependabot.yml). The workflow example includes .NET and npm audits, the browser suite and an isolated PostgreSQL restore check.
+
+## Workspace and storefront setup
+
+The console shows supplier cadence, inventory trends and import history. [Configure workspace keys, WooCommerce, Slack, SMTP and optional KEDA scaling](docs/operations.md). The default workspace always uses the simulator. The public sandbox has no API access. Pricing describes a potential pilot and does not forecast revenue.
+
+Explore [Scalar](http://localhost:15080/scalar/v1) or download the [OpenAPI description](http://localhost:15080/openapi/v1.json) after starting Compose. The [100,000-record exercise](docs/results.md#100000-stock-recovery-exercise) measured 12.88 seconds to drain 398 outstanding batches with one local worker.
+
 ## Feed formats
 
 The upload contract does not change by format. The worker reads the first bytes of the pinned object: a zip signature means XLSX, a leading `[` means JSON, anything else is CSV. Every format goes through the same validation, batches, reject report, outbox and version checks.
@@ -107,7 +115,7 @@ The upload contract does not change by format. The worker reads the first bytes 
 
 Files over `MAX_FEED_BYTES` (default 50 MB) are refused. XLSX packages are checked for entry count, total unpacked size and compression ratio before the Open XML SDK opens them, and the SDK also caps characters per part. XLSX and JSON files are read to the end before anything is applied, so a file that turns out malformed fails as a whole. A whole-file problem ends the import as `failed` with the reason in the reject report; it is not retried.
 
-PDF is deliberately not accepted. Extracting stock from a PDF is a best guess, and applying a misread quantity causes the overselling this service exists to prevent. PDF support is planned behind a human review queue, not as an automatic path.
+The console can extract candidate rows from a text PDF locally. Review and select each record before uploading a normalized CSV. Scans require OCR elsewhere. See the [operator guide](docs/operations.md) for limits, CSV column mapping and XLSX aliases.
 
 ## Contract
 

@@ -1,3 +1,5 @@
+import {inspect} from "@/lib/inspect";
+import { Review } from "./Review";
 import { useCallback, useId, useRef, useState } from "react";
 import { Check, FileUp, LoaderCircle, TriangleAlert } from "lucide-react";
 import { SectionLead } from "@/components/SectionLead";
@@ -13,7 +15,7 @@ const STEPS: { phase: Phase; label: string }[] = [
 ];
 const SIZES = [1000, 5000, 20000];
 
-export function UploadSection({ onUploaded }: { onUploaded: (id: string, label: string) => void }) {
+export function UploadSection({ supplier,onUploaded }: { supplier:string; onUploaded: (id: string, label: string) => void }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [failedAt, setFailedAt] = useState<Phase | null>(null);
   const [progress, setProgress] = useState(0);
@@ -39,7 +41,7 @@ export function UploadSection({ onUploaded }: { onUploaded: (id: string, label: 
       setProgress(0);
       move("creating");
       try {
-        const target = await createImport();
+        const target = await createImport(supplier);
         move("uploading");
         await uploadToPresignedUrl(target.uploadUrl, blob, setProgress);
         move("finalizing");
@@ -52,17 +54,23 @@ export function UploadSection({ onUploaded }: { onUploaded: (id: string, label: 
         setError(e instanceof Error ? e.message : "The upload failed.");
       }
     },
-    [onUploaded],
+    [onUploaded,supplier],
   );
 
+  const revision=useRef(0);
+  const [sheet,setSheet]=useState<{file:File,result:Awaited<ReturnType<typeof inspect>>}|null>(null);
   const choose = async (file: File | undefined) => {
-    if (!file) return;
-    // Excel and JSON are parsed and checked by the worker; only CSV can be previewed here.
-    const isCsv = !/\.(xlsx|json)$/i.test(file.name);
-    const counted = isCsv ? await countDataRows(file) : null;
-    setPicked({ file, rows: counted?.rows ?? null, headerOk: counted?.headerOk ?? true });
-    setPhase("idle");
-    setError(null);
+    if (!file||busy) return;
+    const id=++revision.current;
+    setPicked(null); setSheet(null); setError(null); move("idle");
+    try {
+      const pdf=/\.pdf$/i.test(file.name);
+      const counted=pdf||/\.(xlsx|json)$/i.test(file.name)?null:await countDataRows(file);
+      if(pdf||counted?.headerOk===false){
+        const result=await inspect(file);
+        if(id===revision.current)setSheet({file,result});
+      }else if(id===revision.current)setPicked({file,rows:counted?.rows??null,headerOk:true});
+    }catch(e){if(id===revision.current){move("error");setError(e instanceof Error?e.message:"Cannot read file");}}
   };
 
   const generate = () => {
@@ -104,7 +112,7 @@ export function UploadSection({ onUploaded }: { onUploaded: (id: string, label: 
             <input
               id={inputId}
               type="file"
-              accept=".csv,.xlsx,.json,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              accept=".pdf,.csv,.xlsx,.json,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               className="sr-only"
               disabled={busy}
               onChange={(e) => void choose(e.target.files?.[0])}
@@ -112,7 +120,7 @@ export function UploadSection({ onUploaded }: { onUploaded: (id: string, label: 
             <FileUp className="size-6 text-dot-blue" strokeWidth={1.5} aria-hidden="true" />
             <div>
               <p className="text-[16px] font-medium leading-[1.25] tracking-[-0.01em] text-navy">
-                {picked ? picked.file.name : "Drop a CSV, Excel or JSON file here, or choose one"}
+                {picked ? picked.file.name : "Drop a CSV, Excel, PDF or JSON file here, or choose one"}
               </p>
               <p className="t-small mt-2 text-navy/60">
                 {picked
@@ -129,6 +137,7 @@ export function UploadSection({ onUploaded }: { onUploaded: (id: string, label: 
               ) : null}
             </div>
           </label>
+          {sheet&&!busy&&<Review sheet={sheet.result} approve={blob=>{setSheet(null);void send(blob,sheet.file.name);}}/>}
           <div className="mt-4 flex flex-wrap gap-3">
             <button
               type="button"

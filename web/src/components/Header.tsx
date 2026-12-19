@@ -1,3 +1,4 @@
+import { Theme } from "../Theme";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { TextRoll } from "@/components/ui/skiper-ui/skiper58";
 import { GRAFANA_URL } from "@/lib/config";
@@ -49,6 +50,7 @@ export function Header({ apiOk }: { apiOk: boolean | null }) {
             </a>
           ))}
         </nav>
+        <Theme />
         <a href="#upload" className="btn btn-secondary">
           Upload a feed
           <ChevronRight className="size-4" strokeWidth={1.5} aria-hidden="true" />

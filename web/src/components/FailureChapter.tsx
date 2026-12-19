@@ -3,7 +3,7 @@ import { ArrowUpRight, TriangleAlert } from "lucide-react";
 import { SectionLead } from "@/components/SectionLead";
 import { AnimatedNumber } from "@/components/ui/skiper-ui/skiper37";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/skiper-ui/skiper101";
-import { setFault, type FaultMode, type ImportStatus } from "@/lib/api";
+import { request, setFault, type FaultMode, type ImportStatus } from "@/lib/api";
 import { GRAFANA_URL, jaegerSearchUrl } from "@/lib/config";
 import { isSettled, type Sample } from "@/hooks/useImportStatus";
 
@@ -58,6 +58,14 @@ export function FailureChapter({
   const [error, setError] = useState<string | null>(null);
   const [drain, setDrain] = useState<{ seconds: number; batches: number } | null>(null);
   const recovery = useRef<{ t: number; batches: number } | null>(null);
+
+  useEffect(()=>{
+    const controller=new AbortController();
+    request<{mode:FaultMode}>("/workspace",{signal:controller.signal})
+      .then(({mode})=>{if(!controller.signal.aborted)setMode(previous=>previous??{mode,at:new Date()});})
+      .catch(()=>{/* Leave the controls available for recovery. */});
+    return ()=>controller.abort();
+  },[]);
 
   const choose = async (next: FaultMode) => {
     setBusy(true);
@@ -123,8 +131,8 @@ export function FailureChapter({
             </div>
             <p className="t-small mt-4 text-ice/70" aria-live="polite">
               {mode
-                ? `Set to ${mode.mode} from this page at ${mode.at.toLocaleTimeString()}.`
-                : "Current mode unknown. The API lets this page set the mode but not read it."}
+                ? `Last confirmed ${mode.mode} at ${mode.at.toLocaleTimeString()}.`
+                : "Waiting for storefront status."}
             </p>
             {error ? (
               <p role="alert" className="t-small mt-3 flex items-start gap-2 text-[#f0a37a]">

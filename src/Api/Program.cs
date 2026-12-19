@@ -1,3 +1,4 @@
+using Scalar.AspNetCore;
 using Amazon.S3;
 using Amazon.S3.Model;
 using Microsoft.EntityFrameworkCore;
@@ -5,38 +6,49 @@ using SupplierSync;
 
 var builder = WebApplication.CreateBuilder(args);
 Platform.Configure(builder, "ingestion");
+builder.Services.AddOpenApi();
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<Db>();
     await db.Database.EnsureCreatedAsync();
+    await Operations.Migrate(db);
     await db.Database.ExecuteSqlRawAsync("""
       CREATE TABLE IF NOT EXISTS destination (tenant text, sku text, quantity integer, version bigint, PRIMARY KEY(tenant,sku));
       CREATE TABLE IF NOT EXISTS fault (singleton boolean primary key default true, mode text);
       """);
 }
-var tenant = Platform.Env("TENANT");
-var token = Platform.Env("API_TOKEN");
+app.MapOpenApi();
+app.MapScalarApiReference();
+Operations.Register(app);
 var bucket = Platform.Env("BUCKET");
 using var signer = Platform.S3(Environment.GetEnvironmentVariable("PUBLIC_AWS_ENDPOINT") ?? Environment.GetEnvironmentVariable("AWS_ENDPOINT"));
 var protocol = signer.Config.ServiceURL?.StartsWith("http://") == true ? Protocol.HTTP : Protocol.HTTPS;
 app.Use(async (ctx, next) =>
 {
-    if (ctx.Request.Path.StartsWithSegments("/health")) { await next(); return; }
-    if (ctx.Request.Headers.Authorization.ToString() != "Bearer " + token) { ctx.Response.StatusCode = 401; return; }
+    if (ctx.Request.Path.StartsWithSegments("/health") || ctx.Request.Path.StartsWithSegments("/scalar") || ctx.Request.Path.StartsWithSegments("/openapi")) { await next(); return; }
+    var tenant = Workspaces.Identify(ctx.Request.Headers.Authorization.ToString());
+    if (tenant == null) { ctx.Response.StatusCode = 401; return; }
+    ctx.Items["tenant"] = tenant;
     using var span = Platform.Traces.StartActivity(ctx.Request.Method + " " + ctx.Request.Path);
     await next();
 });
 app.MapGet("/health/live", () => Results.Ok());
 app.MapGet("/health/ready", async (Db db) => await db.Database.CanConnectAsync() ? Results.Ok() : Results.StatusCode(503));
-app.MapPost("/imports", async (Db db) =>
+app.MapPost("/imports", async (Db db, HttpContext ctx, string? supplier) =>
 {
-    var i = new Import { Id = Guid.NewGuid(), Tenant = tenant }; db.Add(i); await db.SaveChangesAsync();
+    var tenant = Operations.Tenant(ctx);
+    var name = supplier?.Trim() ?? "General";
+    if (name.Length is 0 or > 80) return Results.BadRequest("Invalid supplier");
+    if (name != "General" && !await db.Database.SqlQuery<int>($"SELECT 1 AS \"Value\" FROM suppliers WHERE tenant={tenant} AND name={name}").AnyAsync())
+        return Results.BadRequest("Unknown supplier");
+    var i = new Import { Id = Guid.NewGuid(), Tenant = tenant, Supplier = name }; db.Add(i); await db.SaveChangesAsync();
     var uploadUrl = await signer.GetPreSignedURLAsync(new() { Protocol = protocol, BucketName = bucket, Key = Platform.Key(i), Verb = HttpVerb.PUT, Expires = DateTime.UtcNow.AddMinutes(10) });
     return Results.Created($"/imports/{i.Id}", new { i.Id, uploadUrl });
 });
-app.MapPost("/imports/{id:guid}/finalize", async (Guid id, Db db, IAmazonS3 s3) =>
+app.MapPost("/imports/{id:guid}/finalize", async (Guid id, Db db, IAmazonS3 s3, HttpContext ctx) =>
 {
+    var tenant = Operations.Tenant(ctx);
     await using var tx = await db.Database.BeginTransactionAsync();
     var i = await db.Imports.FromSqlInterpolated($"""SELECT * FROM "Imports" WHERE "Id"={id} FOR UPDATE""").SingleOrDefaultAsync();
     if (i == null || i.Tenant != tenant) return Results.NotFound();
@@ -51,8 +63,9 @@ app.MapPost("/imports/{id:guid}/finalize", async (Guid id, Db db, IAmazonS3 s3) 
     }
     await tx.CommitAsync(); return Results.Accepted($"/imports/{id}", new { id, statusUrl = $"/imports/{id}" });
 });
-app.MapGet("/imports/{id:guid}", async (Guid id, Db db) =>
+app.MapGet("/imports/{id:guid}", async (Guid id, Db db, HttpContext ctx) =>
 {
+    var tenant = Operations.Tenant(ctx);
     var i = await db.Imports.SingleOrDefaultAsync(x => x.Id == id && x.Tenant == tenant);
     if (i == null) return Results.NotFound();
     var delivered = await db.Jobs.CountAsync(x => x.ImportId == id && x.Kind == "sync" && x.Done);
@@ -60,14 +73,16 @@ app.MapGet("/imports/{id:guid}", async (Guid id, Db db) =>
     var rejectUrl = i.Rejects > 0 && i.Status is "processed" or "failed" ? await signer.GetPreSignedURLAsync(new() { Protocol = protocol, BucketName = bucket, Key = $"{tenant}/{id}/rejects.csv", Expires = DateTime.UtcNow.AddMinutes(10) }) : null;
     return Results.Ok(new { i.Id, i.Status, i.Rows, i.Rejects, pending, delivered, rejectUrl });
 });
-app.MapPost("/fake/fault/{mode}", async (string mode, Db db) =>
+app.MapPost("/fake/fault/{mode}", async (string mode, Db db, HttpContext ctx) =>
 {
+    var tenant = Operations.Tenant(ctx);
     if (!new[] { "healthy", "offline", "throttle", "timeout" }.Contains(mode)) return Results.BadRequest();
-    await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO fault VALUES(true,{mode}) ON CONFLICT(singleton) DO UPDATE SET mode=excluded.mode"); return Results.NoContent();
+    await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO storefront_modes VALUES({tenant},{mode}) ON CONFLICT(tenant) DO UPDATE SET mode=excluded.mode"); return Results.NoContent();
 });
-app.MapPut("/fake/stock", async (Change[] changes, Db db) =>
+app.MapPut("/fake/stock", async (Change[] changes, Db db, HttpContext ctx) =>
 {
-    var mode = await db.Database.SqlQueryRaw<string>("SELECT mode AS \"Value\" FROM fault").FirstOrDefaultAsync();
+    var tenant = Operations.Tenant(ctx);
+    var mode = await db.Database.SqlQuery<string>($"SELECT mode AS \"Value\" FROM storefront_modes WHERE tenant={tenant}").SingleOrDefaultAsync();
     if (mode == "offline") return Results.StatusCode(503);
     if (mode == "throttle") return Results.StatusCode(429);
     if (changes.Any(x => x.Tenant != tenant)) return Results.StatusCode(403);
@@ -78,5 +93,5 @@ app.MapPut("/fake/stock", async (Change[] changes, Db db) =>
     if (mode == "timeout") await Task.Delay(7000);
     return Results.NoContent();
 });
-app.MapGet("/fake/stock/{sku}", async (string sku, Db db) => await db.Database.SqlQuery<Change>($"SELECT tenant AS \"Tenant\",sku AS \"Sku\",quantity AS \"Quantity\",version AS \"Version\" FROM destination WHERE tenant={tenant} AND sku={sku}").SingleOrDefaultAsync());
+app.MapGet("/fake/stock/{sku}", async (string sku, Db db, HttpContext ctx) => await db.Database.SqlQuery<Change>($"SELECT tenant AS \"Tenant\",sku AS \"Sku\",quantity AS \"Quantity\",version AS \"Version\" FROM destination WHERE tenant={Operations.Tenant(ctx)} AND sku={sku}").SingleOrDefaultAsync());
 app.Run();

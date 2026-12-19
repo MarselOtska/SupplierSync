@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { ArrowDown, ArrowRight, ArrowUpRight, Check, ChevronDown, FileSpreadsheet, Menu, Pause, Play, RefreshCw, X } from "lucide-react";
+import { Check, FileSpreadsheet, Pause, Play, ArrowRight, ArrowUpRight, ChevronDown, Menu, RefreshCw, X } from "lucide-react";
 import { GlassDefs } from "@/components/GlassDefs";
-import { Validator } from "./Validator";
+import { Tour, Architecture } from "./Tour";
+import { Details } from "./Details";
+import { Theme } from "../Theme";
 import "./sales.css";
 
 const contact = import.meta.env.VITE_CONTACT_EMAIL?.trim();
-const links = [["How it works", "#how"], ["Recovery demo", "#proof"], ["FAQ", "#questions"]];
+const links = [["Product", "/#how"], ["Integrations", "/integrations"], ["Pricing", "/pricing"], ["Recovery", "/#proof"]];
 
 function Brand() {
   return <a className="brand" href="/" aria-label="SupplierSync home">
@@ -23,6 +25,7 @@ function Navigation() {
       <div id="sales-links" data-open={open}>
         {links.map(([label, url]) => <a key={url} href={url} onClick={() => setOpen(false)}>{label}</a>)}
       </div>
+      <Theme />
       <a className="action ink" href="/console">Open console <ArrowUpRight size={17} /></a>
       <button className="menu" aria-controls="sales-links" aria-expanded={open} aria-label="Toggle navigation" onClick={() => setOpen(!open)}>
         {open ? <X /> : <Menu />}
@@ -35,16 +38,6 @@ function SyncEngine() {
   const [paused, setPaused] = useState(false);
   return <figure className="engine" data-paused={paused} aria-label="A supplier stock file passes through validation before reaching the store">
     <div className="machine" aria-hidden="true">
-      <div className="mesh" />
-      <svg className="tracks" viewBox="0 0 640 560" fill="none">
-        {Array.from({ length: 7 }, (_, index) => {
-          const y = index * 13;
-          return <g key={index} transform={`translate(0 ${y})`}>
-            <path d="M-50 37H50Q68 37 81 50L292 261H430L555 386Q570 401 590 401H740" />
-            <path className="pulse" style={{ animationDelay: `-${index * 0.79}s` }} d="M-50 37H50Q68 37 81 50L292 261H430L555 386Q570 401 590 401H740" />
-          </g>;
-        })}
-      </svg>
       <div className="machine-shadow" />
       <img src="/sync-engine.webp" width="1180" height="1180" fetchPriority="high" alt="" />
       <div className="tag source"><FileSpreadsheet size={22} />supplier.csv</div>
@@ -71,10 +64,11 @@ const questions = [
 
 export default function Landing() {
   const [active, setActive] = useState(0);
+  const page = window.location.pathname.replace(/\/$/, "");
   return <div className="sales">
     <GlassDefs />
     <Navigation />
-    <main>
+    {page === "/pricing" || page === "/integrations" ? <Details pricing={page === "/pricing"}/> : <main>
       <section className="intro">
         <div className="wrap hero-grid">
           <div className="pitch">
@@ -83,7 +77,7 @@ export default function Landing() {
             <p>Turn supplier spreadsheets into reliable stock updates. Catch bad rows, block stale quantities and keep orders moving through outages.</p>
             <div className="actions">
               <a className="action blue" href="/console">See the outage demo <ArrowRight size={18} /></a>
-              <a className="action plain" href="#how">How it works <ArrowDown size={16} /></a>
+              <a className="action plain" href="/sandbox/index.html">Try sandbox <ArrowUpRight size={16} /></a>
             </div>
           </div>
           <SyncEngine />
@@ -108,8 +102,9 @@ export default function Landing() {
             <div className="answer" id={`step-${i}`} aria-hidden={active !== i}><div><p>{copy}</p></div></div>
           </div>)}
         </div>
-        <div className="flow-stage" data-step={active}><Validator /></div>
+        <div className="flow-stage" data-step={active}><Tour index={Math.max(0,active)} setIndex={setActive} /></div>
       </section>
+      <Architecture />
       <section id="proof" className="recovery">
         <div className="wrap chapter">
           <div className="kicker">Recorded recovery test</div>
@@ -139,11 +134,11 @@ export default function Landing() {
           {contact ? "Request a free audit" : "Open the console"} <ArrowRight size={17} />
         </a>
       </section>
-    </main>
+    </main>}
     <footer className="wrap">
       <Brand />
-      <a href="#how">How it works</a>
-      <a href="#proof">Recovery demo</a>
+      <a href="/#how">How it works</a>
+      <a href="/#proof">Recovery demo</a>
       <a href="/console">Console ↗</a>
       <a href="https://github.com/MarselOtska">© 2026 Marsel Otska</a>
     </footer>

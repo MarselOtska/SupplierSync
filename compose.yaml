@@ -56,7 +56,9 @@ services:
   api:
     build: {context: ., args: {SERVICE: Api}}
     command: [dotnet, Api.dll]
-    environment: *env
+    environment:
+      <<: *env
+      TENANT_KEYS: ${TENANT_KEYS:-}
     ports: ["127.0.0.1:15080:8080"]
     depends_on:
       db: {condition: service_healthy}
@@ -72,7 +74,20 @@ services:
   worker:
     build: {context: ., args: {SERVICE: Worker}}
     command: [dotnet, Worker.dll]
-    environment: *env
+    environment:
+      <<: *env
+      TENANT_KEYS: ${TENANT_KEYS:-}
+      WOO_URL: ${WOO_URL:-}
+      WOO_TENANT: ${WOO_TENANT:-}
+      WOO_USER: ${WOO_USER:-}
+      WOO_APP_PASSWORD: ${WOO_APP_PASSWORD:-}
+      SLACK_WEBHOOK: ${SLACK_WEBHOOK:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      ALERT_FROM: ${ALERT_FROM:-}
+      ALERT_TO: ${ALERT_TO:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
     depends_on: [api, collector]
     restart: unless-stopped
   kafka:

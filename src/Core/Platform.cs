@@ -17,6 +17,7 @@ public class Import
 {
     public Guid Id { get; set; }
     public required string Tenant { get; set; }
+    public string Supplier { get; set; } = "General";
     public string Status { get; set; } = "awaiting_upload";
     public string? ObjectVersion { get; set; }
     public int Rows { get; set; }

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SupplierSync · Recovery sandbox</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fc;color:#122145;font:16px/1.55 system-ui}main{width:min(90%,880px);margin:5vh auto}header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}a{color:inherit}header b{font-size:23px;letter-spacing:-.05em}h1{font:400 clamp(44px,7vw,80px)/1.04 Georgia;letter-spacing:-.055em;margin:8vh 0 16px}i{color:#2459df}section{border:1px solid #d5deed;background:white;padding:clamp(16px,4vw,36px);border-radius:20px;margin:32px 0;box-shadow:0 20px 60px -36px #26367055}strong{font-size:30px;display:block;font-variant-numeric:tabular-nums}small,footer{font-size:14px;color:#51617b}button{padding:14px 18px;font:600 15px system-ui;color:white;border:0;border-radius:10px;background:#2459df;cursor:pointer}#reset{color:inherit;background:transparent}ol{padding-left:22px}li{margin:10px 0}progress{width:100%;margin:24px 0;accent-color:#147d69}p{max-width:60ch}details{margin:20px 0}summary{cursor:pointer}code{display:block;padding:12px;background:#edf2ff}
+@media(prefers-color-scheme:dark){body{background:#0b1525;color:#edf4ff}section,code{background:#162338;border-color:#334661}small,footer,i{color:#accaff}}
+</style>
+<main><header><b>SupplierSync</b><small>Interactive sandbox · Sample data</small></header>
+<h1>Take the store <i>offline.</i></h1><p>Follow 20,000 stock updates through a delivery failure. Everything runs in this tab. No store or account is connected.</p>
+<section><div class="row"><div><small>Delivered</small><strong id="sent">0</strong></div><div><small>Waiting</small><strong id="waiting">0</strong></div><div><small>ALP-029</small><strong id="stock">5 · v10</strong></div></div>
+<progress max="20000" value="0" aria-label="Delivered stock updates"></progress>
+<div class="row"><button id="step">Load sample feed</button><button id="reset">Reset</button></div>
+<ol aria-live="polite"></ol><details hidden><summary>Inspect one rejected row</summary><code>ALP-041, -3, 8</code>Quantity cannot be negative. The store keeps its last valid stock.</details></section>
+<footer>© Marsel Otska · All rights reserved<a href="https://github.com/MarselOtska/SupplierSync">Project documentation ↗</a></footer></main>
+<script>
+const $=s=>document.querySelector(s),step=$('#step');
+let index,delivered,queue,stock;
+function apply(update){if(update.version>stock.version)stock=update}
+function render(){
+ $('#sent').textContent=delivered.toLocaleString('en-US');
+ $('#waiting').textContent=queue.toLocaleString('en-US');
+ $('#stock').textContent=stock.quantity+' · v'+stock.version;
+ $('progress').value=delivered;
+ $('details').hidden=!index;
+ step.textContent=['Load sample feed','Take store offline','Restore and drain queue','Deliver late v11','Run again'][index]
+}
+function reset(){index=delivered=queue=0;stock={version:10,quantity:5};$('ol').replaceChildren();render()}
+step.onclick=()=>{
+ if(index===4)return reset();
+ const li=document.createElement('li');
+ if(index===0){queue=20000;li.textContent='20,001 rows read. One rejected, 20,000 queued.'}
+ if(index===1){delivered=10000;queue-=delivered;li.textContent='Store unavailable halfway through. Remaining deliveries are waiting for retry.'}
+ if(index===2){delivered+=queue;queue=0;apply({quantity:18,version:12});li.textContent='Queue drained. ALP-029 now has 18 units at version 12.'}
+ if(index===3){apply({quantity:2,version:11});li.textContent='Late version 11 requested 2 units. Version 12 wins. Stock remains at 18.'}
+ $('ol').append(li);index++;render()
+};
+$('#reset').onclick=reset;reset()
+</script></html>

@@ -54,7 +54,7 @@ try {
   await page.goto(base);
   await page.getByRole("heading", { level: 1, name: /Supplier files in/ }).waitFor();
   const still = await page.evaluate(() => {
-    const el = document.querySelector(".vx-out");
+    const el = document.querySelector(".machine img");
     const cs = getComputedStyle(el);
     return { anim: cs.animationName, opacity: cs.opacity };
   });
@@ -116,7 +116,7 @@ try {
   // 2. Failure demo: storefront offline, backlog builds, healthy, backlog drains.
   await page.locator("#failure").scrollIntoViewIfNeeded();
   await page.getByRole("button", { name: "Offline" }).click();
-  await page.getByText(/Set to offline from this page/).waitFor();
+  await page.getByText(/Last confirmed offline/).waitFor();
   await page.locator("#upload").scrollIntoViewIfNeeded();
   await page.getByRole("button", { name: "Generate and upload" }).click();
   await page.getByText("Queued.").waitFor({ timeout: 30000 });

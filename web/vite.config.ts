@@ -18,7 +18,11 @@ export default defineConfig({
         target: apiTarget,
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/api/, ""),
-        headers: { Authorization: `Bearer ${apiToken}` },
+        configure(proxy) {
+          proxy.on("proxyReq", (outgoing, incoming) => {
+            if (!incoming.headers.authorization) outgoing.setHeader("Authorization", `Bearer ${apiToken}`);
+          });
+        },
       },
     },
   },

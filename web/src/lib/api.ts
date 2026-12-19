@@ -22,10 +22,13 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`/api${path}`, init);
+    const headers = new Headers(init?.headers);
+    const key = sessionStorage.getItem("workspaceKey");
+    if (key) headers.set("Authorization", "Bearer " + key);
+    res = await fetch(`/api${path}`, { ...init, headers });
   } catch {
     throw new ApiError("Cannot reach the API. Check that the stack is running with docker compose up -d.", 0);
   }
@@ -37,8 +40,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
-export const createImport = () =>
-  request<{ id: string; uploadUrl: string }>("/imports", { method: "POST" });
+export const createImport = (supplier:string) =>
+  request<{ id: string; uploadUrl: string }>(`/imports?supplier=${encodeURIComponent(supplier)}`, { method: "POST" });
 
 export const finalizeImport = (id: string) =>
   request<{ id: string; statusUrl: string }>(`/imports/${id}/finalize`, { method: "POST" });

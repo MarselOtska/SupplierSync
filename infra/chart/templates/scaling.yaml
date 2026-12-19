@@ -1,0 +1,31 @@
+{{- if .Values.keda.enabled }}
+{{- if lt (int .Values.keda.maxReplicas) 1 }}{{ fail "maxReplicas must be positive" }}{{ end }}
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: suppliersync-queues
+spec:
+  podIdentity:
+    provider: aws
+    identityOwner: workload
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: suppliersync-worker
+spec:
+  scaleTargetRef:
+    name: suppliersync-worker
+  minReplicaCount: 1
+  maxReplicaCount: {{ .Values.keda.maxReplicas }}
+  triggers:
+  {{- range $key := list "importQueueUrl" "syncQueueUrl" }}
+    - type: aws-sqs-queue
+      authenticationRef:
+        name: suppliersync-queues
+      metadata:
+        queueURL: {{ required $key (index $.Values.keda $key) | quote }}
+        awsRegion: {{ required "region" $.Values.keda.region | quote }}
+        queueLength: {{ $.Values.keda.queueLength | quote }}
+  {{- end }}
+{{- end }}

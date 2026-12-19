@@ -14,7 +14,9 @@ kind: Deployment
 metadata:
   name: suppliersync-{{ $name }}
 spec:
+  {{- if or (eq $name "api") (not $.Values.keda.enabled) }}
   replicas: {{ if eq $name "worker" }}{{ $.Values.workerReplicas }}{{ else }}1{{ end }}
+  {{- end }}
   strategy: {type: RollingUpdate, rollingUpdate: {maxUnavailable: 0, maxSurge: 1}}
   selector: {matchLabels: {app: suppliersync-{{ $name }}}}
   template:
