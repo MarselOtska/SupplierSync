@@ -6,7 +6,7 @@ COPY . .
 ARG VITE_CONTACT_EMAIL=""
 RUN VITE_CONTACT_EMAIL="$VITE_CONTACT_EMAIL" npm run build
 
-FROM nginx:1.29-alpine
+FROM nginx:1.31-alpine
 # The template is filled from the container environment at start-up, which is how the API token
 # reaches the proxy without ever being part of the JavaScript bundle.
 ENV API_TOKEN=local-demo
